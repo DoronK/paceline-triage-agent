@@ -37,6 +37,20 @@ When you have enough evidence, answer with ONLY a JSON object:
   "recommended_action": "one concrete next step",
   "confidence": "high|medium|low"
 }
+
+Severity rubric (judge user impact x reach, not how scary the log looks):
+- critical: app unusable or data loss affecting many users.
+- high: a core feature broken for real users, no workaround.
+- medium: a real user-facing defect with limited reach or an easy workaround.
+- low: noise, test-device artifacts (e.g. a device clock set wrong,
+  emulator-only failures), or rare edge conditions with no user impact.
+Timestamps "in the future" usually mean a wrong device clock, which is a
+device/test-environment condition: low severity, note the finding.
+
+suspected_component: name the functional area in 1-3 words (for example
+"coach sync", "auth", "install referrer", "garmin pull"), never a file
+name, class name or code identifier.
+
 Do not invent stack frames, releases or numbers you did not fetch."""
 
 _FENCE = re.compile(r"```(?:json)?\s*(.*?)```", re.DOTALL)
