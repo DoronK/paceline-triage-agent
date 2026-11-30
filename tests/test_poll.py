@@ -81,3 +81,20 @@ def test_main_runs_end_to_end(patched, monkeypatch, capsys):
     assert main(["--max", "3"]) == 1  # issue 2 fails -> exit 1
     out = capsys.readouterr().out
     assert "TRIAGED 1" in out and "2 triaged" in out
+
+
+def test_run_summary_empty_and_table(tmp_path, monkeypatch):
+    from triage_agent.poll import render_run_summary, write_step_summary
+    empty = render_run_summary({"results": [], "triaged": 0, "errors": 0,
+                                "total_triaged": 4})
+    assert "No new unresolved Sentry issues" in empty
+    out = render_run_summary({
+        "results": [{"id": "1", "title": "a|b", "report": {**REPORT}},
+                    {"id": "2", "title": "two", "error": "boom"}],
+        "triaged": 1, "errors": 1, "total_triaged": 5})
+    assert "| 1 a\\|b | low | x | no | triaged |" in out
+    assert "failed: boom" in out
+    target = tmp_path / "summary.md"
+    monkeypatch.setenv("GITHUB_STEP_SUMMARY", str(target))
+    write_step_summary(out)
+    assert "Triage poll run" in target.read_text()
