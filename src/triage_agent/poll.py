@@ -82,6 +82,49 @@ def poll(settings: Settings, *, max_issues: int = 5, query: str = "is:unresolved
             "total_triaged": len(state["triaged"]), "results": results}
 
 
+def _cell(text: object) -> str:
+    """One Markdown table cell: pipes and newlines escaped."""
+    return str(text).replace("|", "\\|").replace("\n", " ")[:60]
+
+
+def render_run_summary(summary: dict[str, Any]) -> str:
+    """Markdown run summary for the Actions run page and stdout."""
+    lines = ["## Triage poll run", ""]
+    if not summary["results"]:
+        lines.append("No new unresolved Sentry issues since the previous run.")
+    else:
+        lines += ["| Issue | Severity | Component | Regression | Outcome |",
+                  "| --- | --- | --- | --- | --- |"]
+        for r in summary["results"]:
+            label = _cell(f"{r['id']} {r['title']}")
+            if "report" in r:
+                rep = r["report"]
+                reg = "yes" if rep.get("is_regression") else "no"
+                lines.append(f"| {label} | {_cell(rep.get('severity', '?'))} | "
+                             f"{_cell(rep.get('suspected_component', '?'))} | "
+                             f"{reg} | triaged |")
+            else:
+                lines.append(f"| {label} | - | - | - | "
+                             f"failed: {_cell(r['error'])} |")
+    lines += ["",
+              f"{summary['triaged']} triaged, {summary['errors']} failed, "
+              f"{summary['total_triaged']} triaged all-time. Full JSON "
+              "reports: this run's `triage-reports` artifact."]
+    return "\n".join(lines) + "\n"
+
+
+def write_step_summary(markdown: str) -> None:
+    """Append the summary to the GitHub Actions run page. Never fails."""
+    path = os.environ.get("GITHUB_STEP_SUMMARY")
+    if not path:
+        return
+    try:
+        with open(path, "a", encoding="utf-8") as f:
+            f.write(markdown)
+    except OSError:
+        pass
+
+
 def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(prog="poll")
     p.add_argument("--max", type=int, default=5, dest="max_issues",
@@ -105,6 +148,9 @@ def main(argv: list[str] | None = None) -> int:
             print(f"FAILED  {r['id']} {r['title']}: {r['error']}", file=sys.stderr)
     print(f"poll: {summary['triaged']} triaged, {summary['errors']} failed, "
           f"{summary['total_triaged']} triaged all-time")
+    markdown = render_run_summary(summary)
+    print(markdown)
+    write_step_summary(markdown)
     return 0 if summary["errors"] == 0 else 1
 
 
