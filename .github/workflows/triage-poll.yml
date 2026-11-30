@@ -1,8 +1,11 @@
 name: triage-poll
 on:
   schedule:
-    - cron: "23 * * * *"   # hourly, off the top of the hour
+    - cron: "0 6 * * *"   # daily, 08:00 Israel time (06:00 UTC)
   workflow_dispatch:
+permissions:
+  contents: read
+  issues: write
 jobs:
   poll:
     runs-on: ubuntu-latest
@@ -28,8 +31,8 @@ jobs:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
           REPORT_SINK: ${{ vars.REPORT_SINK }}
           SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
-          GITHUB_TOKEN: ${{ secrets.GH_SINK_TOKEN }}
-          GITHUB_REPO: ${{ vars.GITHUB_REPO }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_REPO: ${{ github.repository }}
         run: python -m triage_agent.poll --max 5
       - name: Upload triage reports
         if: always()
