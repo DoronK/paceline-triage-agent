@@ -32,7 +32,7 @@ jobs:
           REPORT_SINK: ${{ vars.REPORT_SINK }}
           SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          GITHUB_REPO: ${{ vars.GITHUB_REPO }}
+          GITHUB_REPO: ${{ github.repository }}
         run: python -m triage_agent.poll --max 5
       - name: Upload triage reports
         if: always()
