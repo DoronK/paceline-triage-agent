@@ -85,6 +85,24 @@ Model names and free-tier limits change; check the provider's current
 list. The Anthropic-only server-side refusal fallback does not apply to
 these providers.
 
+### MCP server
+
+The same three read-only Sentry tools (`get_issue`, `get_latest_event`,
+`list_releases`) are available as a Model Context Protocol server over stdio,
+so any MCP client can call them. It adds no capability: the tools are marked
+read-only and there is no write endpoint behind them.
+
+```bash
+pip install -e ".[mcp]"
+triage-mcp        # needs SENTRY_TOKEN, SENTRY_ORG, SENTRY_PROJECT
+```
+
+Example client config:
+
+```json
+{"mcpServers": {"paceline-triage": {"command": "triage-mcp"}}}
+```
+
 ### Report sinks
 
 By default a triage report only exists in the response. Set `REPORT_SINK` to
